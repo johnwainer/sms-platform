@@ -3,9 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\Message;
-use App\Models\CallerId;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use App\Services\SmsService;
 
 class MessageController extends Controller
 {
@@ -62,10 +62,27 @@ class MessageController extends Controller
             'content' => $request->message_body,
         ];
 
+        $successMessage = 'Message saved as draft!';
+        $errorMessage = null;
+
         if ($request->action === 'send') {
-            $messageData['status'] = 'sent';
-            $messageData['folder'] = 'sent';
-            $messageData['sent_at'] = now();
+            try {
+                $smsService = app(SmsService::class);
+                $apiResponse = $smsService->sendMessage($callerId->phone_number, $request->to_number, $request->message_body);
+
+                $messageData['status'] = 'sent';
+                $messageData['folder'] = 'sent';
+                $messageData['sent_at'] = now();
+                $messageData['external_id'] = $apiResponse['id'] ?? null;
+                $messageData['metadata'] = $apiResponse;
+
+                $successMessage = 'Message sent successfully!';
+            } catch (\Throwable $e) {
+                $messageData['status'] = 'draft';
+                $messageData['folder'] = 'drafts';
+                $errorMessage = 'Failed to send SMS: ' . $e->getMessage();
+                $successMessage = 'Message saved as draft.';
+            }
         } else {
             $messageData['status'] = 'draft';
             $messageData['folder'] = 'drafts';
@@ -73,12 +90,11 @@ class MessageController extends Controller
 
         Message::create($messageData);
 
-        $successMessage = $request->action === 'send' 
-            ? 'Message sent successfully!' 
-            : 'Message saved as draft!';
-
-        return redirect()->route('messages.index')
-            ->with('success', $successMessage);
+        $redirect = redirect()->route('messages.index')->with('success', $successMessage);
+        if ($errorMessage) {
+            $redirect->with('error', $errorMessage);
+        }
+        return $redirect;
     }
 
     /**
@@ -134,20 +150,34 @@ class MessageController extends Controller
             'content' => $request->message_body,
         ];
 
+        $successMessage = 'Message updated successfully!';
+        $errorMessage = null;
+
         if ($request->action === 'send') {
-            $messageData['status'] = 'sent';
-            $messageData['folder'] = 'sent';
-            $messageData['sent_at'] = now();
+            try {
+                $smsService = app(SmsService::class);
+                $apiResponse = $smsService->sendMessage($callerId->phone_number, $request->to_number, $request->message_body);
+
+                $messageData['status'] = 'sent';
+                $messageData['folder'] = 'sent';
+                $messageData['sent_at'] = now();
+                $messageData['external_id'] = $apiResponse['id'] ?? null;
+                $messageData['metadata'] = $apiResponse;
+
+                $successMessage = 'Message sent successfully!';
+            } catch (\Throwable $e) {
+                $errorMessage = 'Failed to send SMS: ' . $e->getMessage();
+                // Keep as draft on failure to send
+            }
         }
 
         $message->update($messageData);
 
-        $successMessage = $request->action === 'send' 
-            ? 'Message sent successfully!' 
-            : 'Message updated successfully!';
-
-        return redirect()->route('messages.index')
-            ->with('success', $successMessage);
+        $redirect = redirect()->route('messages.index')->with('success', $successMessage);
+        if ($errorMessage) {
+            $redirect->with('error', $errorMessage);
+        }
+        return $redirect;
     }
 
     /**

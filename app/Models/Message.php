@@ -120,4 +120,28 @@ class Message extends Model
     {
         return $query->where('folder', $folder);
     }
+
+    /**
+     * Get the total character count of the message content.
+     */
+    public function getCharacterCountAttribute()
+    {
+        return mb_strlen($this->content ?? '', 'UTF-8');
+    }
+
+    /**
+     * Get a formatted date string for the message creation date.
+     */
+    public function getFormattedDateAttribute()
+    {
+        return $this->created_at ? $this->created_at->format('F j, Y') : null;
+    }
+
+    /**
+     * Get a formatted time string for the message creation time.
+     */
+    public function getFormattedTimeAttribute()
+    {
+        return $this->created_at ? $this->created_at->format('g:i A') : null;
+    }
 }

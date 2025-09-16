@@ -107,11 +107,11 @@
                 <p class="text-sm text-gray-900 whitespace-pre-wrap">{{ $message->content }}</p>
             </div>
         </div>
-        
+
         <!-- Actions -->
         <div class="px-4 py-4 sm:px-6 border-t border-gray-200 flex flex-col sm:flex-row sm:justify-between space-y-3 sm:space-y-0">
             <div class="flex space-x-3">
-                <a href="{{ route('dashboard.folder', $message->folder) }}" 
+                <a href="{{ route('messages.folder', $message->folder) }}"
                    class="inline-flex items-center px-3 py-2 border border-gray-300 shadow-sm text-sm leading-4 font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
                     <i class="fas fa-arrow-left mr-2"></i>
                     Back to {{ ucfirst($message->folder) }}
@@ -120,15 +120,15 @@
             
             <div class="flex space-x-3">
                 @if($message->folder === 'inbox')
-                <a href="{{ route('messages.reply', $message) }}" 
+                <a href="{{ route('messages.create') }}?reply_to={{ $message->id }}"
                    class="inline-flex items-center px-3 py-2 border border-transparent text-sm leading-4 font-medium rounded-md text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500">
                     <i class="fas fa-reply mr-2"></i>
                     Reply
                 </a>
                 @endif
                 
-                @if($message->isDraft())
-                <a href="{{ route('messages.edit', $message) }}" 
+                @if($message->status === 'draft')
+                <a href="{{ route('messages.edit', $message) }}"
                    class="inline-flex items-center px-3 py-2 border border-transparent text-sm leading-4 font-medium rounded-md text-white bg-yellow-600 hover:bg-yellow-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-yellow-500">
                     <i class="fas fa-edit mr-2"></i>
                     Edit Draft
@@ -136,7 +136,7 @@
                 @endif
                 
                 @if($message->folder !== 'trash')
-                <form method="POST" action="{{ route('messages.delete', $message) }}" class="inline">
+                <form method="POST" action="{{ route('messages.destroy', $message) }}" class="inline">
                     @csrf
                     @method('DELETE')
                     <button type="submit" 
